@@ -5,11 +5,11 @@
 echo "sys factorydefault" | timeout 2 nc -w <IP> 17000
 ```
 
-## L'enceinte Wifi redémarre en mode serveur (voyant Wifi orange)
+## L'enceinte Wifi redémarre en mode serveur (voyant Wifi orange fixe)
 Se connecter sur l'enceinte et entrer les codes Wifi
-* Depuis un ordi portable ou smartphone en recherchant un AP Wifi "Bose SoundTouch Wi-Fi Network" 
-** Depuis l'appli Soundtouch
-** Depuis un navigateur 
+* Depuis un ordi portable ou smartphone en recherchant un AP Wifi **Bose SoundTouch Wi-Fi Network** 
+	* Depuis l'appli Soundtouch
+	* Depuis un navigateur
 
 ## Changer le compte installation 
 ```bash
@@ -23,7 +23,7 @@ Se connecter sur l'enceinte et entrer les codes Wifi
 
 ##SoundCork
 ```Navigator
-http://{IPsoundcork}:8000/admin
+http://<IPsoundcork>:8000/admin
 ```
 
 ##Finalisation
@@ -36,4 +36,3 @@ http://{IPsoundcork}:8000/admin
 ```bash
 ~/sc_tools/tools/rootST.sh <SuffIP_SoundTouch> -p # -p pour permanent
 ```
-

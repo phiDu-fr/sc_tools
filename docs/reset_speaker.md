@@ -2,35 +2,38 @@
 
 ## Configuration usine : 
 ```bash
-echo "sys factorydefault" | nc -w {IP} 17000
-```
-ou 
-```navigateur
-http://{IP}:8090/factoryDefault
+echo "sys factorydefault" | timeout 2 nc -w <IP> 17000
 ```
 
-## L'enceinte redémarre en mode serveur (voyant Wifi orange)
+## L'enceinte Wifi redémarre en mode serveur (voyant Wifi orange)
 Se connecter sur l'enceinte et entrer les codes Wifi
+* Depuis un ordi portable ou smartphone en recherchant un AP Wifi "Bose SoundTouch Wi-Fi Network" 
+** Depuis l'appli Soundtouch
+** Depuis un navigateur 
 
 ## Changer le compte installation 
 ```bash
-echo "envswitch AccountId set {1234567}" | timeout 2 nc {IP} 17000
+~/sc_tools/tools/change_accountId.sh <SuffIP_SoundTouch> <1234567>
 ```
-ou
+
+## Changer L'appartenance locale
 ```bash
-~/sc_tools/tools/change_accountID {IP} {1234567}
+~/sc_tools/tools/change_marge.sh <SuffIP_SoundTouch>
 ```
-## Finalisation
-* Depuis l'appli Bose soundTouch
+
+##SoundCork
+```Navigator
+http://{IPsoundcork}:8000/admin
+```
+
+##Finalisation
+* Depuis l'appli sc_tools / Configuration
 - Changer le nom
 - Changer la langue
 - Changer quelques config (horloge, paramètres)
 
-##SoundCork 
-http://{IPsoundcork}:8000/admin
-
+##Rooter l'enceinte (optionnel)
+```bash
+~/sc_tools/tools/rootST.sh <SuffIP_SoundTouch> -p # -p pour permanent
 ```
-
-
-
 

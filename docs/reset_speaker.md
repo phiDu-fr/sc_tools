@@ -21,18 +21,18 @@ Se connecter sur l'enceinte et entrer les codes Wifi
 ~/sc_tools/tools/change_marge.sh <SuffIP_SoundTouch>
 ```
 
-##SoundCork
+## SoundCork
 ```Navigator
 http://<IPsoundcork>:8000/admin
 ```
 
-##Finalisation
+## Finalisation
 * Depuis l'appli sc_tools / Configuration
-- Changer le nom
-- Changer la langue
-- Changer quelques config (horloge, paramètres)
+	* Changer le nom
+	* Changer la langue
+	* Changer quelques config (horloge, paramètres)
 
-##Rooter l'enceinte (optionnel)
+## Rooter l'enceinte (optionnel)
 ```bash
 ~/sc_tools/tools/rootST.sh <SuffIP_SoundTouch> -p # -p pour permanent
 ```

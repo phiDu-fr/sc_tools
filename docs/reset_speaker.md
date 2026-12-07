@@ -2,7 +2,7 @@
 
 ## Configuration usine : 
 ```bash
-echo "sys factorydefault" | timeout 2 nc -w <IP> 17000
+echo "sys factorydefault" | timeout 2 nc <IP> 17000
 ```
 
 ## L'enceinte Wifi redémarre en mode serveur (voyant Wifi orange fixe)

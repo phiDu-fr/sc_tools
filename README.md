@@ -69,7 +69,6 @@ L'application agit comme un hub multimédia permettant le contrôle multi-room, 
 │   ├── bose_websocket.py          # Client WebSocket natif Bose (ws://ip:8080) & parsing XML
 │   ├── dlna.py                    # Découverte SSDP, navigateur UPnP/DLNA, proxy audio & file d'attente
 │   ├── history.py                 # Stocke les données qui passent par les enceintes
-│   ├── listenbrainz.py            # Transmet à `listenbrainz.org` les titres écoutés sur les enceintes
 │   ├── podcasts.py                # Gestionnaire Apple Podcasts, stockage local & upload direct
 │   ├── radiofrance_downloader/    # Module complet d'intégration Radio France (GraphQL API & CLI)
 │   ├── radios.py                  # Gestion des WebRadios & Métadonnées Live Radio France
@@ -163,7 +162,7 @@ source venv/bin/activate       # Sous Linux/Raspberry Pi
 2. **Installer les dépendances :**
 
 ```bash
-pip install flask flask-socketio requests apscheduler upnpclient websocket-client fastapi uvicorn zeroconf musicbrainzngs mutagen websocket-client
+pip install flask flask-socketio requests apscheduler upnpclient websocket-client fastapi uvicorn zeroconf mutagen websocket-client
 
 ```
 
@@ -190,16 +189,6 @@ Pour utiliser le moteur de recherche d'émissions et le téléchargeur Radio Fra
 
 1. Obtenir une clé d'API sur le portail développeur Radio France ([Open API Radio France](https://developers.radiofrance.fr/)).
 2. Renseigner la clé dans le fichier `.env`.
-
----
-
-## 🔑 Configuration de la Clé ListenBrainz
-
-Si vous souhaitez utiliser cette fonctionnalité (gratuite, financée par les dons) :
-
-1. Activer le service dans `.env` : `LISTENBRAINZ=on`
-2. Obtenir un jeton sur [ListenBrainz](https://listenbrainz.org/settings/) après avoir créé un compte.
-3. Saisir le jeton généré dans `.env` : `LISTENBRAINZ_TOKEN=votre_token_listenbrainz_ici`
 
 ---
 

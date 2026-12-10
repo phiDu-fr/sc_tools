@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 # Script appelé par le navigateur : reçoit l'URL stfolder:<chemin UNC encodé>
 @'
 param([string]$Url)
-$allowed = '\\192.168.1.116\pi\sc_tools\Music\mp3'
+$allowed = '//192.168.1.150/Music/mp3'
 $p = [uri]::UnescapeDataString(($Url -replace '^stfolder:(//)?', '')).TrimEnd('/')a
 # Sécurité : uniquement le partage de musique, sans remontée de dossier
 if ($p.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase) -and -not (($p -split '\\') -contains '..')) {

@@ -8,6 +8,72 @@ let longPressTimer;
 let isPresetRecordMode = false;
 const LONG_PRESS_DURATION = 500;
 
+// ---------- Dossier du morceau (Explorateur Windows) : partagé par now.html et history.html ----------
+// Le lien « stfolder: » est géré par docs/install-folder-handler.ps1 (protocole installé sous Windows).
+const IS_WINDOWS = /^win/i.test(navigator.userAgentData?.platform || navigator.platform || '')
+                || /Windows NT/i.test(navigator.userAgent || '');
+
+// Paramètres du .env (NAS_MUSIC_ROOT, HOST_MEDIA_DIR) : servis par /folder-config.js, chargé avant app.js.
+// Absent ou vide : getFolderUnc() renvoie '' et le lien « dossier » reste masqué.
+const FOLDER_CONFIG = window.FOLDER_CONFIG || {};
+// Racine vue par Windows, avec « \ » final : \\192.168.1.150\Music\mp3\   (le .env accepte « / » ou « \ »)
+const NAS_MUSIC_ROOT = FOLDER_CONFIG.nasMusicRoot
+    ? FOLDER_CONFIG.nasMusicRoot.trim().replace(/\//g, '\\').replace(/\\+$/, '') + '\\' : '';
+// Même dossier côté Pi, avec « / » final : /home/pi/sc_tools/Music/mp3/   (préfixe de spk.file_path)
+const HOST_MEDIA_DIR = FOLDER_CONFIG.hostMediaDir
+    ? FOLDER_CONFIG.hostMediaDir.trim().replace(/\/+$/, '') + '/' : '';
+
+// spk.file_path = /home/pi/sc_tools/Music/mp3/Artiste/Album/01.mp3
+// -> chemin relatif (identique à .played_history.txt) -> \\192.168.1.150\Music\mp3\Artiste\Album
+function getFolderUnc(filePath) {
+    const fp = String(filePath || '').trim();
+    if (!NAS_MUSIC_ROOT || !HOST_MEDIA_DIR || !fp.startsWith(HOST_MEDIA_DIR)) return '';
+    const rel = fp.slice(HOST_MEDIA_DIR.length).replace(/\//g, '\\');   // 1) / -> \
+    let full = NAS_MUSIC_ROOT + rel;                                    // 2) chemin complet
+    full = full.slice(0, full.lastIndexOf('\\'));                       // 3) sans le nom de fichier
+    return full;
+}
+
+// Copie dans le presse-papier (la page est en http : navigator.clipboard n'y est pas disponible)
+function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+}
+function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+    } else {
+        legacyCopy(text);
+    }
+}
+
+// Renseigne un lien <a> « dossier » à partir du chemin du fichier (spk.file_path / item.file_path).
+// Retourne true si le lien est utilisable : Windows + musique locale (source STORED_MUSIC) + dossier connu.
+// Sinon le lien est neutralisé (sans href) et l'appelant le masque ou n'en tient pas compte.
+function setFolderLink(a, filePath, source) {
+    const unc = (IS_WINDOWS && String(source || '').includes('STORED_MUSIC')) ? getFolderUnc(filePath) : '';
+    if (unc) {
+        a.href = 'stfolder:' + encodeURIComponent(unc);
+        a.title = unc;
+        a.dataset.unc = unc;
+    } else {
+        delete a.dataset.unc;
+        a.removeAttribute('href');
+    }
+    return !!unc;
+}
+
+// Au clic sur un lien « dossier » : le chemin est copié, puis le lien stfolder: ouvre l'Explorateur
+document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-unc]');
+    if (a) copyText(a.dataset.unc);
+});
+
 function handleSpeakerTouchStart(event, ip) { 
     if (ip === '127.0.0.1') return;
     const spk = globalData.speakers[ip];

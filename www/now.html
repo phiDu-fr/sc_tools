@@ -346,11 +346,11 @@
 						<div style="display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 10px;">
 							<span id="np-album" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</span>
 							<div id="np-links" style="display: none; align-items: center; gap: 6px; flex-shrink: 0;">
-								<a id="np-link-spotify" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/spotify.png" alt="" title="Rechercher l'album dans Spotify²"></a>
-								<a id="np-link-ytmusic" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/ytmusic.png" alt="" title="Rechercher l'album dans Youtube"></a>
-								<a id="np-link-discogs" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/discogs.png" alt="" title="Rechercher l'album dans Discogs"></a>
-								<a id="np-link-mbrainz" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/MusicBrainz.png" alt="" title="Rechercher l'album dans MusicBrainz"></a>
-								<a id="np-link-folder" href="" style="display: none;" title="Ouvrir le dossier dans l'Explorateur"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/Folder.png" alt=""></a>
+								<a id="np-link-spotify" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/spotify.png" alt=""></a>
+								<a id="np-link-ytmusic" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/ytmusic.png" alt=""></a>
+								<a id="np-link-discogs" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/discogs.png" alt=""></a>
+								<a id="np-link-mbrainz" href="" target="_blank"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/MusicBrainz.png" alt=""></a>
+								<a id="np-link-folder" href="" style="display: none;" title="Ouvrir le dossier dans l'Explorateur"><img style="border: 0px solid ; width: 24px; height: 24px;" src="/img/Copy.png" alt=""></a>
 							</div>
 						</div>
                         <div>Playlist :</div><span id="np-playlist">-</span>
@@ -400,36 +400,14 @@
     <footer class="player-bar"></footer>
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="/folder-config.js"></script>   <!-- NAS_MUSIC_ROOT / HOST_MEDIA_DIR du .env : avant app.js -->
     <script src="js/app.js"></script>
     
     <script>
         let currentShuffle = "SHUFFLE_OFF";
         let currentRepeat = "REPEAT_OFF";
 
-        // ---------- icône « dossier » (Explorateur Windows) ----------
-        const IS_WINDOWS = /^win/i.test(navigator.userAgentData?.platform || navigator.platform || '')
-                        || /Windows NT/i.test(navigator.userAgent || '');
-        const NAS_MUSIC_ROOT = '\\\\192.168.1.116\\pi\\sc_tools\\Music\\mp3\\';   // \\192.168.1.116\pi\sc_tools\Music\mp3\
-        const HOST_MEDIA_DIR = '/home/pi/sc_tools/Music/mp3/';      // préfixe de spk.file_path côté Pi
-
-        // spk.file_path = /home/pi/sc_tools/Music/mp3/Artiste/Album/01.mp3
-        // -> chemin relatif (identique à .played_history.txt) -> \\192.168.1.116\pi\sc_tools\Music\mp3\Artiste\Album
-        function getFolderUnc(filePath) {
-            const fp = String(filePath || '').trim();
-            if (!fp) return '';
-            let rel;
-            if (fp.startsWith(HOST_MEDIA_DIR)) {
-                rel = fp.slice(HOST_MEDIA_DIR.length);
-            } else {
-                const i = fp.indexOf('/Music/mp3/');
-                if (i < 0) return '';
-                rel = fp.slice(i + '/Music/mp3/'.length);
-            }
-            rel = rel.replace(/\//g, '\\');                       // 1) / -> \
-            let full = NAS_MUSIC_ROOT + rel;                      // 2) chemin complet
-            full = full.slice(0, full.lastIndexOf('\\'));         // 3) sans le nom de fichier
-            return full;
-        }
+        // Fonctions « dossier » (IS_WINDOWS, getFolderUnc, setFolderLink, copyText…) : voir js/app.js
 
         document.addEventListener("DOMContentLoaded", async () => {
             await loadComponent(null, "components/remotemid.svg", "#mid-remote-wrapper");
@@ -530,16 +508,7 @@
             // Dossier du titre en cours : uniquement sous Windows et pour la source STORED_MUSIC
             const folderLink = document.getElementById("np-link-folder");
             if (folderLink) {
-                const folderUnc = (IS_WINDOWS && String(spk.source || '').includes('STORED_MUSIC'))
-                    ? getFolderUnc(spk.file_path) : '';
-                if (folderUnc) {
-                    folderLink.href = 'stfolder:' + encodeURIComponent(folderUnc);   // géré par install-folder-handler.ps1
-                    folderLink.title = folderUnc;
-                    folderLink.style.display = '';
-                } else {
-                    folderLink.removeAttribute('href');
-                    folderLink.style.display = 'none';
-                }
+                folderLink.style.display = setFolderLink(folderLink, spk.file_path, spk.source) ? '' : 'none';
             }
 			
 			const progressContainer = document.querySelector(".progress-container");

@@ -26,6 +26,8 @@
         .hist-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .hist-text { flex: 1; min-width: 0; }
         .hist-track { font-weight: bold; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hist-folder { color: inherit; text-decoration: none; cursor: pointer; }   /* titre -> dossier (Windows) */
+        .hist-folder:hover { color: var(--spotify-green); text-decoration: underline; }
         .hist-sub { font-size: 13px; color: var(--text-subdued); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hist-meta { flex-shrink: 0; text-align: right; font-size: 13px; color: var(--text-subdued); }
         .hist-time { font-family: monospace; font-weight: bold; color: var(--text-base); }
@@ -76,6 +78,7 @@
     <footer class="player-bar"></footer>
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="/folder-config.js"></script>   <!-- NAS_MUSIC_ROOT / HOST_MEDIA_DIR du .env : avant app.js -->
     <script src="js/app.js"></script>
 
     <script>
@@ -118,7 +121,12 @@
             } else placeholder();
 
             const text = el('div', 'hist-text');
-            text.appendChild(el('div', 'hist-track', it.track));
+            // Windows + musique locale : le titre ouvre le dossier dans l'Explorateur (chemin copié), voir app.js
+            const title = el('div', 'hist-track');
+            const link = el('a', 'hist-folder', it.track);
+            if (setFolderLink(link, it.file_path, it.source)) title.appendChild(link);
+            else title.textContent = it.track;
+            text.appendChild(title);
             text.appendChild(el('div', 'hist-sub', [it.artist, it.album].filter(Boolean).join(' · ') || '—'));
 
             const meta = el('div', 'hist-meta');

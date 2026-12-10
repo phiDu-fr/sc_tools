@@ -61,6 +61,13 @@ DLNA_INTERFACE=eth0
 # Chemin vers la musique (NAS, Disque USB, etc.)
 MEDIA_PATH=/home/pi/sc_tools/Music/mp3
 
+# Lien « dossier » (Explorateur Windows) des pages En direct et Historique
+# Dossier de la musique tel que le Pi le voit : identique à MEDIA_PATH
+HOST_MEDIA_DIR=/home/pi/sc_tools/Music/mp3
+# Même dossier tel que Windows le voit (partage réseau), écrit avec des /  ex. //serveur/partage/mp3
+# Doit correspondre au chemin « allowed » de docs/install-folder-handler.ps1. Vide = lien désactivé
+NAS_MUSIC_ROOT=//192.168.1.150/Music/mp3
+
 # Jeton Radio France
 # create token : https://developers.radiofrance.fr/
 RF_TOKEN=blabla-blabla-blabla-blabla

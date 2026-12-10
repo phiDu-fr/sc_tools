@@ -79,6 +79,7 @@ L'application agit comme un hub multimédia permettant le contrôle multi-room, 
 │   ├── update_radio_logo.py       # Script d'actualisation des logos radios
 │   ├── utils.py                   # Utilitaires réseau (obtention IP locale, etc.)
 │   └── virtual_soundtouch.py      # Émulateur/Virtualiseur d'enceinte SoundTouch (voir phiDu-fr/sc_virtual.git)
+├── .env                           # Paramètres de l'application
 ├── docker-compose.yml             # Orchestration du conteneur Docker
 ├── Dockerfile                     # Image Docker multi-arch (ARM / x86)
 ├── tools                          # Dossier contenant de nombreux programmes liés à l'écosystème SoundTouch / Raspberry Pi

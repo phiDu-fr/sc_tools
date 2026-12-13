@@ -132,7 +132,9 @@
         <li>Mettre à jour l'OS :</li>
 	</p>
     <!-- EXEMPLE DE LA NOUVELLE SYNTAXE ULTRA-SIMPLE -->
-<pre class="code-block">sudo apt update &amp;&amp; sudo apt upgrade -y</pre>
+<pre class="code-block">
+sudo apt update &amp;&amp; sudo apt upgrade -y
+</pre>
     
     <h3>Installations des prérequis</h3>
 
@@ -294,7 +296,7 @@ sudo systemctl restart smbd</pre>
     
     <h3>Installations des applications</h3>
     <ul>
-        <li>Pour le Raspberry Pi zero 2W :</li>
+        <li>Optimiser la mémoire du Raspberry Pi zero 2W :</li>
     </ul>
 
 <pre class="code-block">
@@ -335,10 +337,9 @@ source ~/.bashrc
 						<li>Configure les applis Soundcork et sc_tools</li>
 						<li>Si tout se passe bien, crée et démarre les containers docker</li>
 					</ul>
-				<li>Bien suivre le compte rendu sure la console</li>
+				<li>Bien suivre le compte rendu sur la console</li>
 			</ul>
     </ul>
-
 <pre class="code-block">
 curl -L -o init_config.sh https://raw.githubusercontent.com/PhiDu-fr/sc_tools/HEAD/tools/init_config.sh
 sh init_config.sh
@@ -346,296 +347,32 @@ sh init_config.sh
 <h4><b>Si tout s'est bien déroulé, doit indiquer :</b> Vous pouvez maintenant utiliser sc_tools depuis un navigateur connecté au réseau local (wifi ou filaire) à l'adresse</h4>
 <h3>http://XXX.XXX.XXX.XXX</h3>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    <h3>Options</h3>
     <ul>
-        <li>Recherche journalière de mise à jour (ajouter la ligne dans crontab) :</li>
+        <li>Changer le nom du Raspberry en "soundcork" :</li>
     </ul>
-
-<pre class="code-block">( crontab -l ; echo "0 3 * * * /home/pi/sc_tools/update/updater.sh" ) | crontab -</pre>
-    
-    <ul>
-        <li>Changer le nom du Raspberry en soundcork :</li>
-    </ul>
-
-<pre class="code-block">sudo raspi-config nonint do_hostname soundcork</pre>
+<pre class="code-block">
+sudo raspi-config nonint do_hostname soundcork
+</pre>
 
     <hr>
-    
     <ul>
         <li>Arrêter wifi et BlueTooth :</li>
     </ul>
 
-<pre class="code-block">echo "dtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt<br>echo "dtoverlay=disable-wifi" | sudo tee -a /boot/firmware/config.txt<br>echo "Effectif au prochain démarrage"</pre>
+<pre class="code-block">
+echo "dtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt
+echo "dtoverlay=disable-wifi" | sudo tee -a /boot/firmware/config.txt
+echo "Effectif au prochain démarrage"
+</pre>
     
     <ul>
         <li>Modifier les configurations avec les adresses ip locales :</li>
     </ul>
-
-<pre class="code-block">~/sc_tools/tools/change_cfg.sh<br>~/sc_tools/tools/change_ip.sh</pre>
-
-    <hr>
-    
-    <h2>Enceintes</h2>
-    <ul>
-        <li>Il faut rooter au moins une enceinte :</li>
-		<ul>
-			<li>Méthode logicielle <a href="#root">voir plus bas</a></li>
-			<li>Méthode matérielle :
-				<p><em>Si possible, l'enceinte la plus utilisée.<br>
-				Certaines machines ne sont pas rootables ainsi ex: Wireless Link adapter (WLA), ...</em></p>
-			</li>
-				<ul>
-					<li>C'est un état provisoire afin de récupérer le fichier Sources.xml</li>
-					<li>Brancher une clé USB à formater.<br>
-					Cette clé ne doit contenir qu'un seul fichier vide 'remote_services'.<br>
-					Connecter la clé dans le port USB de l'enceinte au préalable.</li>
-				</ul>
-		</ul>
-    </ul>
-    
-<pre class="code-block">~/sc_tools/tools/create_remote_services.sh</pre>
-    
-    <ul>
-        <li>Débranchez l'enceinte du secteur, attendez 2 mn, rebranchez, attendez 3 à 4mn.</li>
-    </ul>
-    
-    <p id="Cdata"><strong>Elles doivent toutes être allumée et connectées au réseau (filaire ou wifi).</strong></p>
-    
-    <ul>
-        <li>Configuration des enceintes :
-            <ul>
-                <li>Remplacer les serveurs Bose par soundcork local sur les enceintes</li>
-                <li>Création de la base de données soundcork</li>
-                <li>Vérification de la base de données soundcork<br>
-                    <strong>Bien lire le compte rendu final</strong>
-                </li>
-            </ul>
-        </li>
-    </ul>
-    
-<pre class="code-block">~/sc_tools/tools/change_marge.sh<br>~/sc_tools/tools/create_data.sh<br>~/sc_tools/tools/control_data.sh</pre>
-    
-    <ul>
-        <li>S'il y a plusieurs comptes, en choisir 1 (sous la forme 7654321 - soundcork y tient) :
-            <ul>
-                <li>Remplacer sur les enceintes pour qu'elles aient le même compte</li>
-                <li>Remplacer le compte propre à chaque site sur toutes les enceintes étrangères au compte choisi :</li>
-            </ul>
-        </li>
-    </ul>
-    
-<pre class="code-block">~/sc_tools/tools/change_accountId.sh</pre>
-    
-    <ul>
-        <li>Relancer création et vérification :<br>
-        jusqu'au message : <strong>Toutes les enceintes utilisent le même margeAccountUUID</strong><br>
-        <span class="commande-inline">~/sc_tools/tools/create_data.sh</span><br>
-        <span class="commande-inline">~/sc_tools/tools/control_data.sh</span>
-        </li>
-    </ul>
-    
-    <h3>Quand tout est correct, un dossier /home/pi/soundcork/dataX est créé</h3>
-    <ul>
-        <li>Renommer :</li>
-    </ul>
-    
-<pre class="code-block">mv ~/soundcork/dataX ~/soundcork/data</pre>
-    <hr>
-    
-    <h2>Lancement des applis</h2>
-    <h4>Mise en route sans soundcork-stockholm-app</h4>
-    <p><strong>Pour Raspberry Zero 2 W (pas assez de RAM)</strong></p>
-    
-<pre class="code-block">cd ~/soundcork<br>docker compose up -d --build  # -d pour l'avoir en deamon<br>docker compose stop           # pour garder de la puissance pour la suite<br><br>cd ~/sc_tools<br>docker compose up -d --build <br><br>cd ~/soundcork<br>docker compose start</pre>
-    
-    <h4>Mise en route avec soundcork-stockholm-app</h4>
-
-<pre class="code-block">cd ~/soundcork<br>docker compose up -d --build  # -d pour l'avoir en deamon<br>docker compose stop           # pour garder de la puissance pour la suite<br><br>cd ~/sc_tools<br>docker compose up -d --build <br>docker compose stop           # pour garder de la puissance pour la suite<br><br>cd ~/soundcork-stockholm-app<br>curl -o ~/soundcork-stockholm-app/stockholm_zip/stockholm.zip http://phd.dsmynas.net/sc_tools/stockholm.zip<br>docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d <br><br>cd ~/soundcork<br>docker compose start<br>cd ~/sc_tools<br>docker compose start<br>~/sc_tools/tools/docker_menage.sh</pre>
-    <hr>
-    
-    <h2>Utilisation</h2>
-    <p>Maintenant tout est prêt le Raspberry doit tourner en permanence.</p>
-    <ul>
-        <li>Sur un navigateur :
-            <ul>
-                <li>Etat des enceintes : <a href="http://soundcork:8000/admin">http://soundcork:8000/admin</a></li>
-                <li>MiniApp pour faire des manips simples : <a href="http://soundcork:8000/">http://soundcork:8000</a></li>
-                <li>L'appli Bose SoundTouch complète : <a href="http://soundcork:8088/">http://soundcork:8088</a></li>
-                <li>Télécommande globale : <a href="http://soundcork/">http://soundcork</a></li>
-            </ul>
-        </li>
-    </ul>
-    <p><strong>Conseil :</strong> Utilisez <a href="http://soundcork/">http://soundcork</a> il y a les liens vers les autres applis dans le menu "Administration".</p>
-    <hr>
-    
-    <h2>Conseils &amp; Dépannage</h2>
-    <ul>
-        <li><strong>Sur la box ou routeur :</strong>
-            <ul>
-                <li>Dans DHCP, fixer en permanent l'adresse IP du Raspberry.</li>
-                <li>Dans DNS, fixer le nom soundcork.</li>
-            </ul>
-        </li>
-    </ul>
-    
-    <h3>En cas de déménagement ou changement de box routeur</h3>
-    <ul>
-        <li>Si le préfixe IP n'a pas bougé : Juste refaire la manip en mettant bien l'IP que possédait le Raspberry.</li>
-        <li>Si le préfixe IP a bougé :
-            <ul>
-                <li>Remplacer les serveurs Bose : <span class="commande-inline">~/sc_tools/tools/change_marge.sh</span></li>
-                <li>Recréer DB : <span class="commande-inline">~/sc_tools/tools/create_data.sh</span></li>
-                <li>Vérifier DB : <span class="commande-inline">~/sc_tools/tools/control_data.sh</span></li>
-                <li>Adapter IP : <span class="commande-inline">~/sc_tools/change_cfg.sh</span> et <span class="commande-inline">~/sc_tools/change_ip.sh</span></li>
-            </ul>
-        </li>
-    </ul>
-    
-    <h3>Ajout d'une nouvelle enceinte</h3>
-    <ul>
-        <li>La rentrer dans l'ensemble
-            <ul>
-                <li>Réinitialisation usine : voir documention ou <span class="commande-inline">Vol- et 1</span> (quand elle munie d'un panel)</li>
-                <li>Connexion au réseau : voir documention (wifi ou filaire)</li>
-                <li>Trouver l'IP de l'enceinte : <span class="commande-inline">~/sc_tools/tools/discoverST.sh</span></li>
-                <li>Change le compte du site : <span class="commande-inline">~/sc_tools/tools/change_accountId.sh</span></li>
-                <li>Remplacer les serveurs Bose : <span class="commande-inline">~/sc_tools/tools/change_marge.sh</span></li>
-                <li>Intégrer à soundcork : <span class="commande-inline"><a href="http://soundcork:8000/admin">http:/soundcork:8000/admin</a></span> sur navigateur, suivre les indications</li>
-            </ul>
-        </li>
-    </ul>
-    <hr>
-    
-    <h1>Sources et autres infos</h1>
-    <h3>changer le serveur cloud</h3>
-    <p>Sur une console Raspberry :</p>
-
-<pre class="code-block">nc &lt;192.168.1.Ip_Enceinte&gt; 17000<br>sys configuration bmxRegistryUrl http://192.168.1.116:8000/bmx/registry/v1/services<br>sys configuration bmxRegistryUrl http://192.168.1.116:8000/bmx/registry/v1/services<br>sys configuration statsServerUrl http://192.168.1.116:8000<br>sys configuration margeServerUrl http://192.168.1.116:8000/marge<br>sys configuration swUpdateUrl http://192.168.1.116:8000/updates/soundtouch<br>envswitch boseurls set http://192.168.1.116:8000/marge http://192.168.1.116:8000/updates/soundtouch<br>getpdo CurrentSystemConfiguration</pre>
-
-    <p><em>Il faut taper la première commande 2 fois pour que l'enceinte écoute ;)</em></p>
-    
-    <ul>
-        <li>Changer le AccountID (margeAccountUUID) :</li>
-    </ul>
-
-<pre class="code-block">nc &lt;192.168.1.Ip_Enceinte&gt; 17000<br>envswitch AccountId get<br>envswitch AccountId set 5476586<br>sys reboot</pre>
-    
-    <ul>
-        <li>Rebooter à distance une enceinte rootée ou non :</li>
-    </ul>
-
-<pre class="code-block">echo "sys reboot" | nc 192.168.1.25 17000</pre>
-    
-	<h3 id="root">Rooter une enceinte, méthode logicielle :</h3>
-	<ul>
-		<li>1- Choisir une enceinte :</li>
-	</ul>
-
-<pre class="code-block">~/sc-tools/tools/discoverST -b</pre>
-    
-	<ul>
-		<li>2- rooter l'enceinte choisie (ne fonctionne pas sur les portables génération 1) :</li>
-	</ul>
-
-<pre class="code-block">~/sc-tools/tools/rootST.sh ??  #suffixe de l'adresse IP (ex: 65)<br>~/sc-tools/tools/rebootST.sh ??  # (ex: 65)</pre>
-    
-    <ul>
-		<li>3- <a href="#Cdata">Reprendre</a> la procédure :</li>
-    </ul>
-
-
-<h2>Installation de tailscale (vpn) :</h2>
-Tailscale va créer un tunnel sécurisé direct entre votre smartphone et
-votre Raspberry Pi, sans que vous n'ayez à ouvrir le moindre port sur
-votre box.<br>
-Voici comment mettre cela en place en quelques minutes.<br>
-<h3>Étape 1 : Créer un compte Tailscale</h3>
-
-Avant de toucher aux appareils, allez sur le site officiel <a href="tailscale.com">tailscale.com</a>
-depuis votre ordinateur et créez un compte gratuit (vous pouvez
-utiliser un compte Google, Microsoft, Apple ou GitHub pour vous
-connecter facilement).<br>
-<h3>Étape 2 : Installer Tailscale sur le Raspberry Pi</h3>
-Retournez sur le terminal de votre Raspberry Pi (via SSH) et exécutez la commande d'installation officielle :<br>
-
-<pre class="code-block">curl -fsSL https://tailscale.com/install.sh | sh</pre>
-
-<span style="font-style: italic;">Le script va détecter que vous êtes sur un système basé sur Debian/Raspbian et installer les bons paquets.</span><br style="font-style: italic;">
-<br>
-Une fois l'installation terminée, démarrez le service avec cette commande :<br>
-<pre class="code-block">sudo tailscale up</pre>
-<br>
-<span style="font-style: italic; text-decoration: underline; font-weight: bold;">Que va-t-il se passer ?</span>
-<br style="font-weight: bold;">
-Le terminal va afficher une longue URL (un lien web).<br>
-1. Copiez ce lien et collez-le dans le navigateur de votre PC.<br>
-2. Connectez-vous avec le compte Tailscale que vous venez de créer.<br>
-3. Cliquez sur "Connect" ou "Authorize".<br>
-Votre Raspberry Pi est maintenant intégré à votre réseau privé virtuel !<br>
-<h3>Étape 3 : Récupérer l'adresse IP "magique"</h3>
-
-Toujours sur le Raspberry Pi, tapez la commande suivante :<br>
-<pre class="code-block">tailscale ip -4</pre>
-
-Cela va vous renvoyer une adresse IP (qui commence généralement par `100.x.x.x`).
-<span style="font-weight: bold; font-style: italic; text-decoration: underline;">Notez précieusement cette adresse IP</span>.
-<br>
-Désormais, tant que Tailscale est actif, c'est cette adresse que vous
-utiliserez pour communiquer avec votre Raspberry Pi depuis n'importe où
-dans le monde, comme s'il était dans votre poche.<br>
-<h3>Étape 4 : Configurer le smartphone Android</h3>
-
-1. Prenez votre smartphone et allez sur le **Google Play Store**.<br>
-2. Cherchez et installez l'application **Tailscale**.<br>
-3. Ouvrez l'application et connectez-vous avec le **même compte** que celui utilisé à l'étape 1.<br>
-4. Vous verrez apparaître votre Raspberry Pi dans la liste des appareils de l'application.<br>
-5. Basculez l'interrupteur en haut à gauche pour activer Tailscale
-(Android vous demandera l'autorisation d'activer une connexion VPN,
-acceptez).<br>
-<br>
-Vous verrez alors une petite icône de clé (ou de bouclier) dans la
-barre de notifications de votre téléphone, indiquant que vous êtes
-connecté à votre réseau privé.<br>
-<h3>Étape 5 : Connecter votre application musicale en 4G</h3>
-Maintenant que le lien est établi, il suffit de configurer votre application cliente (comme Symfonium ou DSub) :<br>
-1. Désactivez le Wi-Fi de votre téléphone pour être en <span style="font-style: italic; font-weight: bold; text-decoration: underline;">4G/5G</span>.<br>
-2. Ouvrez votre application musicale et allez dans l'ajout de serveur (type Subsonic/Navidrome).<br>
-3. Dans le champ "Adresse du serveur" (ou URL), entrez :
-`http://VOTRE_IP_TAILSCALE:4533` (remplacez par l'adresse IP en
-`100.x.x.x` notée à l'étape 3).<br>
-4. Entrez vos identifiants Navidrome (créés lors du premier lancement de Navidrome).<br>
-<br>
-Et voilà ! Votre application va se connecter à votre Raspberry Pi de
-manière totalement sécurisée et chiffrée, que vous soyez dans le bus,
-au travail, ou à l'autre bout du monde.<br>
-<br>
-<span style="font-style: italic;">Petite astuce : Pensez à laisser l'application Tailscale tourner en
-arrière-plan sur votre téléphone (ou lancez-la simplement avant de
-vouloir écouter votre musique en extérieur).</span><br>
-<br>
+<pre class="code-block">
+~/sc_tools/tools/change_cfg.sh
+~/sc_tools/tools/change_ip.sh
+</pre>
 
     <!-- SCRIPT DE GÉNÉRATION AUTOMATIQUE DES BOUTONS DE COPIE -->
     <script>

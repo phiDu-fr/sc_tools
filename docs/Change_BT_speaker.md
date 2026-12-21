@@ -1,4 +1,4 @@
-#Remplacement de l'enceinte Bluetooth pour l'utilisation de Pi-bluetooth dans sc_tools
+# Remplacement de l'enceinte Bluetooth pour l'utilisation de Pi-bluetooth dans sc_tools
 Pour faciliter le changement d'enceinte à l'avenir, la meilleure approche est de combiner une **procédure d'appairage manuelle** (incontournable pour la sécurité Bluetooth) et un **script d'automatisation** qui va modifier ton code Python et redémarrer le service en une fraction de seconde.
 
 Voici le guide complet à conserver.

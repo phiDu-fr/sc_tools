@@ -1,6 +1,6 @@
 # Some commands
 
-##NAME
+## NAME
 
 ### Get speaker Name
 ```
@@ -52,7 +52,7 @@ curl -X POST "http://192.168.1.65:8090/key" -H "Content-Type: application/xml" -
 curl -X POST "http://192.168.1.65:8090/key"  -H "Content-Type: application/xml" -d '<key state="press" sender="Gabbo">REPEAT_ALL</key>'
 ```
 
-##CLOCK
+## CLOCK
 
 ### Possible display clock 
 ```
@@ -77,7 +77,7 @@ curl -s http://192.168.1.65:8090/nowPlaying | xmllint --xpath 'string(//ContentI
 curl -X POST "http://192.168.1.65:8090/key" -H "Content-Type: application/xml" -d '<key state="press" sender="Gabbo">POWER</key>'
 ```
 
-##VOLUME
+## VOLUME
 
 ### Current volume
 ```
@@ -105,7 +105,7 @@ curl -X POST "http://192.168.1.65:8090/key" -H "Content-Type: application/xml" -
 curl -d '<ContentItem source="RADIO_BROWSER" type="stationurl" location="/stations/byuuid/55bdaccc-a91e-4440-9587-4832a8451745"/>' http://192.168.1.65:8090/select
 ```
 
-##MULTIROOM
+## MULTIROOM
 
 ### Multiroom Create
 ```

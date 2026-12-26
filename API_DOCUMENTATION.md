@@ -25,7 +25,7 @@ Gère la planification et le déclenchement musical programmé.
 ### 3. Module "DLNA" (Le contournement de l'erreur 1614 et proxy)
 Ce blueprint s'occupe de la navigation dans la bibliothèque musicale et du routage audio avancé.
 * **`GET /api/dlna/servers`** : Lance une détection SSDP sur le réseau local pour découvrir les serveurs DLNA/UPnP disponibles.
-* **`GET /api/dlna/browse` & `POST /api/dlna/search**` : Permettent de lister le contenu d'un dossier DLNA ou de lancer une requête de recherche native (titre, artiste, album) sur le serveur UPnP local.
+* **`GET /api/dlna/browse` & `POST /api/dlna/search`** : Permettent de lister le contenu d'un dossier DLNA ou de lancer une requête de recherche native (titre, artiste, album) sur le serveur UPnP local.
 * **`/api/dlna/stream`** : Il s'agit du proxy audio. Il aspire les flux externes et les redistribue pour contourner les limitations de l'enceinte.
 * **`POST /api/queue/play`**, **`POST /api/queue/control`**, **`GET /api/queue/status`** : Ces routes gèrent un lecteur musical virtuel (file d'attente locale). Elles gèrent la piste en cours, l'index, le mode aléatoire et la répétition lorsque l'audio passe par le proxy.
 * **`GET /api/upnp/servers`**, **`POST /api/upnp/navigate`**, **`POST /api/upnp/search`** : Des requêtes similaires aux routes DLNA, mais communiquant de manière directe avec le NAS ou via l'API native `listMediaServers` de Bose.

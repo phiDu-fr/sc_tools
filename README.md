@@ -74,6 +74,7 @@ L'application agit comme un hub multimédia permettant le contrôle multi-room, 
 │   ├── radios.py                  # Gestion des WebRadios & Métadonnées Live Radio France
 │   ├── rf_dwl.py                  # Blueprint de pont entre Flask et Radio France Downloader
 │   ├── shared.py                  # État partagé (instances scheduler, socketio, dictionnaire speakers)
+│   ├── soundcork/                 # Partie du  dépôt Soundcork (https://github.com/deborahgu/soundcork.git) intégrée ici 
 │   ├── soundtouch_api.py          # Proxy REST pour l'API HTTP XML Bose (port 8090)
 │   ├── tools.py                   # Fonctions d'administration réseau & outils de diagnostic
 │   ├── update_radio_logo.py       # Script d'actualisation des logos radios
@@ -223,5 +224,4 @@ Pour utiliser le moteur de recherche d'émissions et le téléchargeur Radio Fra
 Ce projet est sous licence MIT. Libre d'utilisation, de modification et de distribution.
 
 ```
-
 ```

@@ -38,7 +38,6 @@ dlna_cache/
 Podcasts/
 
 # Fichiers et dossiers spécifiques sc_tools
-
 update/
 radiofrance_downloader/radiofrance-config/
 app/virtual_soundtouch.py
@@ -58,3 +57,4 @@ www/player.html
 www/js/player.js
 www/images/
 www/img/*.svg
+www/img/radios/*.svg

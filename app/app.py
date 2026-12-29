@@ -3,6 +3,11 @@ import threading
 import json
 import os
 
+# Le serveur des enceintes doit écouter avant le chargement de soundtouch_api,
+# qui lance une synchronisation dès son import
+from soundcork import start_soundcork
+start_soundcork(8000)
+
 # --- Importation des composants isolés ---
 from shared import scheduler, JSON_FILE, DATA_PATH, socketio, speakers 
 from soundtouch_api import soundtouch_bp, parse_device_info, check_stereo_groups
@@ -14,7 +19,6 @@ from tools import tools_bp
 from rf_dwl import rf_dwl_bp
 from history import history_bp
 from bose_websocket import bose_ws_manager 
-
 # Initialisation de l'application
 app = Flask(__name__, static_folder='/app/www')
 socketio.init_app(app) 

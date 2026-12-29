@@ -1,8 +1,6 @@
-from flask import Blueprint, jsonify, request
 import os
 import xml.etree.ElementTree as ET
 import requests
-from requests.exceptions import RequestException
 import threading
 import time
 import urllib.parse
@@ -10,12 +8,15 @@ import re
 import json
 import socket
 import subprocess
+import shared
+from flask import Blueprint, jsonify, request
+from requests.exceptions import RequestException
 from datetime import datetime
 from zeroconf import Zeroconf, ServiceBrowser
 from history import get_real_path
-
-import shared
+from soundcork import list_devices
 from dlna import play_next_in_queue
+
 
 soundtouch_bp = Blueprint('soundtouch_bp', __name__)
 
@@ -25,6 +26,7 @@ WEB_LOGO_DIR = '/www/img/radios'
 GENERIC_LOGO = 'FA_ICON'          
 LOGOS_CACHE_FILE = '/app/tools_data/radio_logos_cache.json'
 CUSTOM_LOGOS_FILE = '/app/tools_data/custom_logos.json'
+ACCOUNT_ID = os.environ["SC_MARGE_ACCOUNT"]
 
 os.makedirs(LOGOS_DIR, exist_ok=True)
 
@@ -272,21 +274,11 @@ def parse_device_info():
     st_log("[SoundCork] Synchronisation de l'administration...")
     if not hasattr(shared, 'speakers'): shared.speakers = {}
     found_devices = {}
-    
+
     try:
-        port = getattr(shared, 'SOUNDCORK_PORT', 8000)
-        url = f"http://127.0.0.1:{port}/admin/"
-        resp = requests.get(url, timeout=15.0)
-        
-        if resp.status_code == 200:
-            html = resp.text
-            pattern = re.compile(r'/admin/edit_device/([A-Fa-f0-9]+)[^>]*>.*?</td>\s*<td>\s*([0-9\.]+)\s*</td>\s*<td>\s*([^<]+?)\s*</td>', re.IGNORECASE)
-            matches = pattern.findall(html)
-            
-            for device_id, ip, name in matches:
-                found_devices[device_id.upper()] = {"ip": ip.strip(), "name": name.strip()}
+        found_devices = list_devices(ACCOUNT_ID)
     except Exception as e:
-        st_log(f"[SoundCork] Erreur connexion admin : {e}")
+        st_log(f"[SoundCork] Erreur lecture des enceintes : {e}")
 
     if not found_devices:
         return
@@ -323,8 +315,7 @@ def parse_device_info():
     # --- Identification des modèles via le endpoint /full ---
     try:
         port = getattr(shared, 'SOUNDCORK_PORT', 8000)
-        account_id = os.environ.get('BOSE_ACCOUNT_ID', '5476586')
-        url_full = f"http://127.0.0.1:{port}/marge/streaming/account/{account_id}/full"
+        url_full = f"http://127.0.0.1:{port}/marge/streaming/account/{ACCOUNT_ID}/full"
         resp_full = requests.get(url_full, timeout=10.0)
         
         if resp_full.status_code == 200:
@@ -715,11 +706,17 @@ def create_zone():
     data = request.json
     ips = data.get('ips', [])
     if len(ips) < 2: return jsonify({"status": "error", "message": "Il faut au moins 2 enceintes"})
-    members = [{'ip': ip, 'id': get_device_id(ip)} for ip in ips if get_device_id(ip)]
+    members = [{'ip': ip, 'id': get_device_id(ip)} for ip in ips
+               if not shared.speakers.get(ip, {}).get('is_stereo_slave') and get_device_id(ip)]
+    if len(members) < 2:
+        return jsonify({"status": "error", "message": "Il faut au moins 2 enceintes"})
     master = members[0]
-    xml_data = f'<zone master="{master["id"]}">' + ''.join([f'<member ipaddress="{m["ip"]}">{m["id"]}</member>' for m in members]) + '</zone>'
-    requests.post(f"http://{master['ip']}:8090/setZone", data=xml_data, headers={'Content-Type': 'text/xml'})
-    return jsonify({"status": "success"})
+    xml_data = f'<zone master="{master["id"]}">' + ''.join(
+        f'<member ipaddress="{m["ip"]}">{m["id"]}</member>' for m in members) + '</zone>'
+    r = requests.post(f"http://{master['ip']}:8090/setZone", data=xml_data,
+                      headers={'Content-Type': 'text/xml'}, timeout=10)
+    st_log(f"[Zone] maître {master['ip']} : {r.status_code} {r.text}")
+    return jsonify({"status": "success" if r.ok else "error", "message": r.text})
 
 @soundtouch_bp.route('/api/create_stereo', methods=['POST'])
 def create_stereo():

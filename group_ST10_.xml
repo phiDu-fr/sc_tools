@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<group id="5454878">
+   <name>ST10</name>
+   <masterDeviceId>587A628A50A5</masterDeviceId>
+   <roles>
+       <groupRole>
+           <deviceId>587A628A50A5</deviceId>
+           <role>LEFT</role>
+           <ipAddress>192.168.1.49</ipAddress>
+       </groupRole>
+       <groupRole>
+           <deviceId>7C38663EC1E3</deviceId>
+           <role>RIGHT</role>
+           <ipAddress>192.168.1.72</ipAddress>
+       </groupRole>
+   </roles>
+   <senderIPAddress>192.168.1.49</senderIPAddress>
+   <status>GROUP_OK</status>
+</group>

@@ -120,6 +120,23 @@ curl -X POST "http://192.168.1.65:8090/removeZoneSlave" -H "Content-Type: text/x
 curl -s "http://192.168.1.65:8090/getZone"   ### <zone /> if no multiroom
 ```
 
+## STEREO
+***Sountouch 10 Only*** 
+
+### Create Group
+```
+curl -X POST "http://192.168.1.49:8090/addGroup" -H "Content-Type: text/xml" \
+	-d '<group id="5453037"><name>ST10</name><masterDeviceId>587A628A50A5</masterDeviceId><roles><groupRole><deviceId>587A628A50A5</deviceId><role>LEFT</role><ipAddress>192.168.1.49</ipAddress></groupRole><groupRole><deviceId>7C38663EC1E3</deviceId><role>RIGHT</role><ipAddress>192.168.1.72</ipAddress></groupRole></roles><senderIPAddress>192.168.1.49</senderIPAddress><status>GROUP_OK</status></group>'
+curl -X POST "http://192.168.1.72:8090/addGroup" -H "Content-Type: text/xml" \
+	-d '<group id="5453037"><name>ST10</name><masterDeviceId>587A628A50A5</masterDeviceId><roles><groupRole><deviceId>587A628A50A5</deviceId><role>LEFT</role><ipAddress>192.168.1.49</ipAddress></groupRole><groupRole><deviceId>7C38663EC1E3</deviceId><role>RIGHT</role><ipAddress>192.168.1.72</ipAddress></groupRole></roles><senderIPAddress>192.168.1.49</senderIPAddress><status>GROUP_OK</status></group>'
+```
+
+### Remove Group
+*Master Only*
+```
+curl "http://192.168.1.49:8090/removeGroup"
+```
+
 ## REBOOT
 
 ### Reboot the speaker

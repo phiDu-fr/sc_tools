@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnostic des enceintes</title>
+<style>
+:root{--bg:#121212;--row:#181818;--line:#282828;--sub:#b3b3b3;--ok:#1db954;--bad:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font:15px/1.4 'Helvetica Neue',Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px 16px}
+a,p,small{color:var(--sub)}
+h1{font-size:26px;margin:12px 0 4px}
+button{border:1px solid var(--ok);background:none;color:var(--ok);border-radius:99px;padding:7px 14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+article{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:16px;background:var(--row);border-bottom:1px solid var(--line);padding:16px}
+h2{font-size:17px;margin:0}
+article div{overflow-wrap:anywhere}
+article b{display:block}
+.ok b{color:var(--ok)}.ko b{color:var(--bad)}
+article button{margin-top:8px;border-color:var(--bad);color:var(--bad)}
+small{display:block}
+pre{white-space:pre-wrap;background:#000;padding:12px;max-height:300px;overflow:auto;font-size:12px}
+@media(max-width:700px){article{grid-template-columns:1fr 1fr}article>div:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">Retour à l’accueil</a>
+<h1>Diagnostic des enceintes</h1>
+<p id="ref"></p>
+<button id="scan">Rechercher les enceintes</button>
+<p id="status" role="status"></p>
+<section id="list"></section>
+<details id="details" hidden><summary>Journal de la dernière opération</summary><pre id="log"></pre></details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let timer, last = {speakers: [], job: {}};
+
+function el(tag, text, parent) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  parent.append(e);
+  return e;
+}
+
+async function post(url, body) {
+  try {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) return alert((await r.json()).error);
+  } catch (e) { alert('Serveur injoignable.'); }
+  refresh();
+}
+
+function cell(row, title, good, value, label, action, confirmText) {
+  const d = el('div', '', row);
+  d.className = good === null ? '' : good ? 'ok' : 'ko';
+  el('small', title, d);
+  el('b', good === null ? 'Non vérifiable' : good ? 'Conforme' : 'À corriger', d);
+  el('small', value, d);
+  if (good !== false) return;
+  const b = el('button', label, d);
+  b.disabled = last.job.busy;
+  b.onclick = () => {
+    if (!confirm(confirmText)) return;
+    const permanent = action === 'ssh' && confirm('Rendre l’accès SSH permanent ?\nOK : permanent (-p). Annuler : jusqu’au prochain redémarrage.');
+    post('/api/diag/fix', {ip: row.dataset.ip, action, permanent});
+  };
+}
+
+function render() {
+  const {speakers, job, account, marge} = last;
+  $('ref').textContent = `Références : compte ${account}, marge ${marge}`;
+  $('scan').disabled = job.busy;
+  $('status').textContent = job.busy ? `${job.label} ${job.ip} en cours, patientez…`
+    : job.ok === null ? '' : `${job.label} ${job.ip} : ${job.ok ? 'terminé' : 'échec, voir le journal'}`;
+  $('details').hidden = !job.log;
+  $('log').textContent = job.log || '';
+  $('list').replaceChildren();
+  if (!speakers.length && !job.busy) el('p', 'Aucune enceinte à afficher. Lancez une recherche.', $('list'));
+  for (const s of speakers) {
+    const row = el('article', '', $('list'));
+    row.dataset.ip = s.ip;
+    const head = el('div', '', row);
+    el('h2', s.name || 'API indisponible', head);
+    el('small', `${s.type || ''} ${s.ip}`, head);
+    el('small', s.id || '', head);
+    if (s.api) {
+      cell(row, 'Compte', s.account_ok, s.account || 'non renseigné', 'Modifier le compte', 'account',
+        `Passer ${s.name} sur le compte ${account} ? L’enceinte va redémarrer.`);
+      cell(row, 'Marge', s.marge_ok, s.marge || 'non renseignée', 'Modifier la marge', 'marge',
+        `Configurer ${s.name} sur ${marge} ? L’enceinte va redémarrer.`);
+    }
+    cell(row, 'SSH (port 22)', s.ssh, s.ssh ? 'ouvert' : 'fermé', 'Ouvrir SSH', 'ssh',
+      `Lancer rootST.sh sur ${s.ip} ? Plusieurs minutes, redémarrage possible. Un Sources.xml existant sera conservé.`);
+    if (s.api) cell(row, 'Base data', s.known, s.known ? 'connue' : s.known === false ? 'inconnue' : '/full ne répond pas',
+      'Ajouter dans data', 'add', `Ajouter ${s.name} au compte ${account} ?`);
+  }
+}
+
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    last = await (await fetch('/api/diag/state')).json();
+    render();
+    if (last.job.busy) timer = setTimeout(refresh, 3000);
+  } catch (e) {
+    $('status').textContent = 'Serveur injoignable. Rechargez la page.';
+  }
+}
+
+$('scan').onclick = () => post('/api/diag/scan', {});
+refresh();
+</script>
+</body>
+</html>

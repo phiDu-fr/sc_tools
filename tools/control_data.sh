@@ -79,6 +79,12 @@ do
 UUID_TOTAL=$((UUID_TOTAL + 1))
 done
 
+if [ "$UUID_TOTAL" -eq 0 ]; then
+    echo "Aucune enceinte trouvée dans $BASE_DIR : relancez create_data.sh"
+    rm -f "$TMP_INI"
+    exit 3
+fi
+
 if [ "$UUID_TOTAL" -eq 1 ]; then
 
 for uuid in "${!UUID_COUNT[@]}"

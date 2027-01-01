@@ -26,6 +26,19 @@ echo "Configuration : ST=$ipST | Marge=$ipMarge | Port=$port"
 LOG_AVANT="/tmp/avant${1}.log"
 LOG_APRES="/tmp/apres${1}.log"
 
+# Variables pour l'animation
+spinner() {
+    local duration=$1
+    local spin='|/-\'
+
+    for ((i=0;i<duration*5;i++)); do
+        printf "\r%s" "${spin:$((i%4)):1}"
+        sleep 0.2
+    done
+
+    printf "\r \r"
+}
+
 # Commandes NC
 send_cmd() {
     printf '%s\n' "$1" | nc -w 2 $ipST 17000
@@ -34,13 +47,12 @@ send_cmd() {
 send_cmd "getpdo CurrentSystemConfiguration" > "$LOG_AVANT"
 
 send_cmd "sys configuration bmxRegistryUrl http://${ipMarge}:${port}/bmx/registry/v1/services" >/dev/null 2>&1
-send_cmd "sys configuration bmxRegistryUrl http://${ipMarge}:${port}/bmx/registry/v1/services" >/dev/null 2>&1
 send_cmd "sys configuration statsServerUrl http://${ipMarge}:${port}" >/dev/null 2>&1
+send_cmd "sys configuration margeServerUrl http://${ipMarge}:${port}/marge" >/dev/null 2>&1
+send_cmd "sys configuration swUpdateUrl    http://${ipMarge}:${port}/updates/soundtouch" >/dev/null 2>&1
 send_cmd "envswitch boseurls set http://${ipMarge}:${port}/marge http://${ipMarge}:${port}/updates/soundtouch" >/dev/null 2>&1
-# send_cmd "sys configuration margeServerUrl http://${ipMarge}:${port}/marge" >/dev/null 2>&1
-# send_cmd "sys configuration swUpdateUrl http://${ipMarge}:${port}/updates/soundtouch" >/dev/null 2>&1
-# send_cmd "envswitch boseurls set http://${ipMarge}:${port}/marge http://${ipMarge}:${port}/updates/soundtouch" >/dev/null 2>&1
 
+timeout=2
 send_cmd "getpdo CurrentSystemConfiguration" > "$LOG_APRES"
 
 send_cmd "sys reboot" >/dev/null 2>&1
@@ -92,6 +104,19 @@ else
     GLOBAL_STATUS="ÉCHEC (Valeurs non conformes)"
 fi
 
+echo ""
+timeout=120
+start=$(date +%s)
+echo "Attente redémarrage"
+while ! nc -z -w1 "$ipST" 17000 2>/dev/null; do
+	spinner 1
+
+	(( $(date +%s) - start > timeout )) && {
+		echo "[ERREUR] Timeout de redémarrage."
+		exit 1
+	}
+done
+
 echo "$GLOBAL_STATUS"
 echo ""
 
@@ -105,6 +130,7 @@ printf "| %-17s | %-50s | %-50s |\n" "bmxRegistryUrl" "${av_bmx:-Vide}" "$val_bm
 
 echo ""
 
-if [ "$GLOBAL_STATUS" != "OK" ]; then
+
+if [ "$GLOBAL_STATUS" != "Configuration OK" ]; then
     exit 1
 fi

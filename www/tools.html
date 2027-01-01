@@ -16,13 +16,13 @@
     
         <a href="/" style="margin-right: 15px; color: #333; font-weight: bold; text-decoration: none;">Retour</a>
         
-        <!-- <a id="lien-soundcork" target="_blank" href="#" style="margin-right: 15px; color: #333; text-decoration: none;">SoundCork</a> -->
+        <a id="lien-diag" target="_blank" href="#" style="margin-right: 15px; color: #333; text-decoration: none;">Diag</a>
         
-        <a id="lien-stockholm" target="_blank" href="#" style="margin-right: 15px; color: #333; text-decoration: none;">Stockholm</a>
+        <!-- <a id="lien-stockholm" target="_blank" href="#" style="margin-right: 15px; color: #333; text-decoration: none;">Stockholm</a> -->
 
         <a id="lien-urlMiniDlna" target="_blank" href="#" style="margin-right: 15px; color: #333; text-decoration: none;">MiniDLNA</a>
 
-        <a href="http://phd.dsmynas.net/sc_tools" target="_blank" style="margin-right: 15px; color: #333; text-decoration: none;">Procédure d'installation</a>
+        <a href="https://htmlpreview.github.io/?https://github.com/phiDu-fr/sc_tools/blob/main/docs/SoundcorkSetup.html" target="_blank" style="margin-right: 15px; color: #333; text-decoration: none;">Procédure d'installation</a>
 
     </nav>
 
@@ -32,12 +32,12 @@
             var serveurCourant = window.location.hostname;
             
             // Construit l'URL avec les ports respectifs
-            var urlSoundCork = window.location.protocol + "//" + serveurCourant + ":8000/admin/";
+            var urlDiag = window.location.protocol + "//" + serveurCourant + "/diag.html";
             var urlStockholm = window.location.protocol + "//" + serveurCourant + ":8088/";
             var urlMiniDlna = window.location.protocol + "//" + serveurCourant + ":8282/";
             
             // Applique l'URL aux liens
-            document.getElementById("lien-soundcork").href = urlSoundCork;
+            document.getElementById("lien-diag").href = urlDiag;
             document.getElementById("lien-stockholm").href = urlStockholm;
             document.getElementById("lien-urlMiniDlna").href = urlMiniDlna;
         });

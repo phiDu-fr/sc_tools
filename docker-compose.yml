@@ -26,6 +26,8 @@ services:
       - /var/run/dbus:/var/run/dbus
       - /var/run/avahi-daemon/socket:/var/run/avahi-daemon/socket
       - /etc/localtime:/etc/localtime:ro
+      - /home/pi/sc_tools/.env:/home/pi/sc_tools/.env:ro
+      - /home/pi/soundcork/data:/home/pi/soundcork/data
     environment:
       - RF_TOKEN=${RF_TOKEN}
       - FLASK_ENV=production

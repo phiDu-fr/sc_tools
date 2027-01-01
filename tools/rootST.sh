@@ -6,11 +6,22 @@
 set -euo pipefail
 
 # Définition des variables
-if (( $# < 1 || $# > 2 )); then
-    echo "Syntaxe : $0 <SuffIP_SoundTouch> [-p]"
-	echo "   -p : root permanent"
+if (( $# < 1 || $# > 3 )); then
+    echo "Syntaxe : $0 <SuffIP_SoundTouch> [-p] [-k]"
+    echo "   -p : root permanent"
+    echo "   -k : conserver le Sources.xml existant (pas de téléchargement)"
     exit 1
 fi
+
+permanent="non"
+keep="non"
+for opt in "${@:2}"; do
+    case "$opt" in
+        -p) permanent="-p" ;;
+        -k) keep="-k" ;;
+        *)  echo "Erreur : option inconnue $opt"; exit 1 ;;
+    esac
+done
 
 [[ $1 =~ ^[0-9]{1,3}$ ]] || {
     echo "Erreur : suffixe IP invalide."
@@ -26,25 +37,21 @@ fi
 NET=$(hostname -I | awk '{print $1}' | cut -d. -f1-3)
 
 IP="${NET}.$1"
-permanent=${2:-non}
-PORT_APP=17000
-PORT_SSH=22
 ENV_FILE="/home/pi/sc_tools/.env"
 
 # Options SSH validées pour les serveurs Bose SoundTouch
 SSH_OPTS="-o HostKeyAlgorithms=ssh-rsa -o PubkeyAcceptedAlgorithms=ssh-rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=3 -o LogLevel=ERROR"
 
 		  
-if nc -z -w 2 "$IP" "$PORT_SSH" > /dev/null 2>&1; then
+if nc -z -w 2 "$IP" 22 > /dev/null 2>&1; then
     echo "Inutile $IP déjà rootée"
-		if [[ "$permanent" == "-p" ]]; then
-			echo "Root rendu permanent"
-			ssh_key
-			ssh $SSH_OPTS root@"$IP" touch /mnt/nv/remote_services
-		fi
-		echo ""
-		echo "Configuration Marge :"
-		echo $(curl -s http://$IP:8090/info | grep -oP '(?<=<margeURL>).*?(?=</margeURL>)')
+	if [[ "$permanent" == "-p" ]]; then
+		echo "Root rendu permanent"
+		ssh $SSH_OPTS root@"$IP" touch /mnt/nv/remote_services
+	fi
+	echo ""
+	echo "Configuration Marge :"
+	echo $(curl -s http://$IP:8090/info | grep -oP '(?<=<margeURL>).*?(?=</margeURL>)')
 		
     exit 0
 fi
@@ -82,13 +89,8 @@ spinner() {
     printf "\r \r"
 }
 
-# ssh_key() {
-	# ssh-keygen -F "$IP" >/dev/null || \
-		# ssh-keyscan -H "$IP" >> ~/.ssh/known_hosts
-# }
-
 send_cmd() {
-    printf '%s\n' "$1" | nc -w 2 "$IP" "$PORT_APP"
+    printf '%s\n' "$1" | nc -w 2 "$IP" 17000
 }
 
 # --- Vérifications préalables ---
@@ -101,26 +103,26 @@ fi
 
 echo "Configuration : ST=$IP | Marge=$SC_MARGE_ADDR | Port=$SC_MARGE_PORT"
 
-# --- Exécution du script ---
+# --- Exécution du script de root ---
 send_cmd 'envswitch boseurls set "https://server;touch /tmp/remote_services;/etc/init.d/sshd start"  "https://server/update"'
 
 echo "[INFO] Commande envoyée..."
 echo ""
 
 # Animation d'attente (la barre qui tourne 10 sec)
-spinner 10
+spinner 3
 
-if ! nc -z -w 2 "$IP" "$PORT_SSH" > /dev/null 2>&1; then
+if ! nc -z -w 2 "$IP" 22 > /dev/null 2>&1; then
     echo "[INFO] Le port SSH est injoignable. Déclenchement du redémarrage..."
 	send_cmd "sys reboot"
 
 	echo "[INFO] Attente du redémarrage (le port doit de nouveau répondre)..."
 
 	echo ""
-	timeout=120
+	timeout=180
 	start=$(date +%s)
 
-	while ! nc -z -w1 "$IP" "$PORT_APP" 2>/dev/null; do
+	while ! nc -z -w1 "$IP" 17000 2>/dev/null; do
 		spinner 1
 
 		(( $(date +%s) - start > timeout )) && {
@@ -132,32 +134,54 @@ if ! nc -z -w 2 "$IP" "$PORT_SSH" > /dev/null 2>&1; then
 	echo "[INFO] L'enceinte a redémarrée..."
 	
     # Animation d'attente (la barre qui tourne 30 sec)
-	spinner 30
+	spinner 5
 	
-	if ! nc -z -w 1 "$IP" "$PORT_SSH" 2>/dev/null; then
+	if ! nc -z -w 1 "$IP" 22 2>/dev/null; then
 		echo "[ERREUR] L'enceinte n'a pas pu être rootée"
-		send_cmd "envswitch boseurls set http://$SC_MARGE_ADDR:$SC_MARGE_PORT/marge http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch"
 		exit 1
-	fi
+	else
+		echo "Configuration des bonnes valeurs de marge"
+		send_cmd "sys configuration bmxRegistryUrl http://$SC_MARGE_ADDR:$SC_MARGE_PORT/bmx/registry/v1/services" >/dev/null 2>&1
+		send_cmd "sys configuration statsServerUrl http://$SC_MARGE_ADDR:$SC_MARGE_PORT" >/dev/null 2>&1
+		send_cmd "sys configuration margeServerUrl http://$SC_MARGE_ADDR:$SC_MARGE_PORT/marge" >/dev/null 2>&1
+		send_cmd "sys configuration swUpdateUrl    http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch" >/dev/null 2>&1
+		send_cmd "envswitch boseurls set http://$SC_MARGE_ADDR:$SC_MARGE_PORT/marge http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch"
+		if [[ "$permanent" == "-p" ]]; then
+			echo "Root rendu permanent"
+			ssh $SSH_OPTS root@"$IP" touch /mnt/nv/remote_services
+		fi
+		send_cmd "sys reboot"
+		while ! nc -z -w1 "$IP" 17000 2>/dev/null; do
+			spinner 1
 
+			(( $(date +%s) - start > timeout )) && {
+				echo "[ERREUR] Timeout de redémarrage."
+				exit 1
+			}
+		done
+	fi
+	echo ""
+	echo "Configuration Marge :"
+	echo $(curl -s http://$IP:8090/info | grep -oP '(?<=<margeURL>).*?(?=</margeURL>)')
 else
     echo "[INFO] Le port SSH est joignable, aucun redémarrage nécessaire."
 fi
 
 # ssh_key
-ssh $SSH_OPTS root@"$IP" cat /mnt/nv/BoseApp-Persistence/1/Sources.xml > "$SOURCES"
+if [[ "$keep" == "-k" ]]; then
+    echo "[INFO] Option -k : $SOURCES n'est pas modifié"
+elif ssh $SSH_OPTS root@"$IP" cat /mnt/nv/BoseApp-Persistence/1/Sources.xml > "$SOURCES.tmp" && [[ -s "$SOURCES.tmp" ]]; then
+    mv "$SOURCES.tmp" "$SOURCES"
+    echo "[INFO] fichier téléchargé $SOURCES"
+else
+    rm -f "$SOURCES.tmp"
+    echo "[ATTENTION] Sources.xml non récupéré, fichier existant conservé"
+fi
 
 spinner 20
 
-# send_cmd "sys configuration margeServerUrl http://$SC_MARGE_ADDR:$SC_MARGE_PORT/marge"
-# send_cmd "sys configuration swUpdateUrl http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch"
-send_cmd "envswitch boseurls set $margeURL http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch"
+# send_cmd "envswitch boseurls set $margeURL http://$SC_MARGE_ADDR:$SC_MARGE_PORT/updates/soundtouch"
 
-echo "[INFO] fichier téléchargé $SOURCES"
-
-if [[ "$permanent" == "-p" ]]; then
-    ssh $SSH_OPTS root@"$IP" touch /mnt/nv/remote_services
-fi
 
 echo ""
 echo "Root terminé avec succès "

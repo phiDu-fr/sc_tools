@@ -1,190 +1,139 @@
 #!/bin/bash
 # Script d'initialisation de la configuration SoundCork / sc_tools
+# Première configuration d'une installation neuve (à lancer avec l'utilisateur pi, sans sudo)
+
+# La documentation indique "sh init_config.sh" : on repasse sous bash ({1..254}, etc.)
+[ -n "$BASH_VERSION" ] || exec bash "$0" "$@"
+
+REPO_URL="https://github.com/phiDu-fr/sc_tools.git"
+BASE_HOME="/home/pi"        # chemin utilisé par docker-compose.yml et les scripts de tools/
+SC_DIR="$BASE_HOME/sc_tools"
+DATA_DIR="$BASE_HOME/soundcork/data"
+ENV_PRIVATE="$SC_DIR/.env.private"
+ENV_FILE="$SC_DIR/.env"
+
+erreur() { echo "[Erreur] $*" >&2; exit 1; }
+
+# Remplace la valeur d'une clé du .env, ou ajoute la clé si elle est absente
+set_env() {
+    if grep -q "^$1=" "$ENV_FILE"; then
+        sed -i "s|^$1=.*|$1=$2|" "$ENV_FILE"
+    else
+        printf '\n%s=%s\n' "$1" "$2" >> "$ENV_FILE"
+    fi
+}
 
 echo "=+=+=+ Démarrage de la configuration de base +=+=+="
-echo "=== Clonage des dépôts ==="
-cd $HOME
-rm -rf soundcork
-# rm -rf sc_tools
-rm -rf sc_music
-rm -rf sc_virtual
 
-git clone https://github.com/deborahgu/soundcork.git
-git clone https://github.com/phiDu-fr/sc_tools.git
-#git clone https://github.com/phiDu-fr/sc_music.git
-#git clone https://github.com/phiDu-fr/sc_virtual.git
+# ---------- 0. Vérification des prérequis ----------
+echo "=== Vérification des prérequis ==="
+[ "$(id -u)" -ne 0 ] || erreur "Ne pas lancer ce script avec sudo ni en root."
+[ "$HOME" = "$BASE_HOME" ] || erreur "L'installation attend l'utilisateur pi (HOME=$BASE_HOME), HOME actuel : $HOME"
 
-echo "=== Démarrage de l'initialisation ==="
+MANQUANTS=""
+for cmd in git curl ip hostname xmlstarlet nc ssh docker; do
+    command -v "$cmd" > /dev/null 2>&1 || MANQUANTS="$MANQUANTS $cmd"
+done
+[ -z "$MANQUANTS" ] || erreur "Commandes manquantes :$MANQUANTS (voir docs/SoundcorkSetup.md)"
+docker compose version > /dev/null 2>&1 || erreur "Le plugin 'docker compose' est absent."
+docker info > /dev/null 2>&1 || erreur "Docker inaccessible (service arrêté, ou pi absent du groupe docker)."
+echo "[OK] Prérequis présents"
 
-# 1. Récupération de l'IPV4 de la machine (<ValeurIP>)
-# On utilise la route par défaut pour isoler l'interface réseau active de façon fiable
-ValeurIP=$(ip route get 1.1.1.1 | awk -F"src " 'NR==1{split($2,a," ");print a[1]}')
-
-if [ -z "$ValeurIP" ]; then
-    echo "[Erreur] Impossible de déterminer l'IPV4 locale."
-    exit 1
-fi
-echo "[OK] IPV4 de la machine (ValeurIP) : $ValeurIP"
-
-# 2. Remplacements dans docker-compose.yml de Soundcork
-DC_FILE="/home/pi/soundcork/docker-compose.yml"
-
-if [ -f "$DC_FILE" ]; then
-    echo "[En cours] Modification de $DC_FILE..."
-    # Utilisation du délimiteur '|' avec sed pour éviter les conflits avec les '/' des chemins
-    sed -i "s|- base_url=http://soundcork:8001|- base_url=http://${ValeurIP}:8000|g" "$DC_FILE"
-    sed -i "s|- data_dir=/soundcork/data|- data_dir=/home/pi/soundcork/data|g" "$DC_FILE"
-    sed -i "s|- SOUNDCORK_LOG_DIR=/soundcork/logs/traffic|- SOUNDCORK_LOG_DIR=/home/pi/soundcork/logs/traffic|g" "$DC_FILE"
-    sed -i "s|- \./data:/soundcork/data|- ./data:/home/pi/soundcork/data|g" "$DC_FILE"
-    sed -i "s|- \./logs:/soundcork/logs|- ./logs:/home/pi/soundcork/logs|g" "$DC_FILE"
-    echo "[OK] Fichier $DC_FILE mis à jour."
+# ---------- 1. Dépôt ----------
+echo "=== Clonage du dépôt ==="
+if [ -d "$SC_DIR/.git" ]; then
+    echo "[Info] $SC_DIR existe déjà, il est conservé."
 else
-    echo "[Erreur] Fichier $DC_FILE introuvable."
+    git clone "$REPO_URL" "$SC_DIR" || erreur "Échec du clonage de $REPO_URL"
 fi
 
-# 3. Renommer .env.private en .env
-ENV_PRIVATE="/home/pi/sc_tools/.env.private"
-ENV_FILE="/home/pi/sc_tools/.env"
+for f in docker-compose.yml Dockerfile requirements.txt app/app.py app/soundcork/server.py \
+         tools/create_data.sh tools/control_data.sh tools/change_accountId.sh; do
+    [ -f "$SC_DIR/$f" ] || erreur "Fichier absent du dépôt : $SC_DIR/$f"
+done
+echo "[OK] Fichiers de l'application présents"
 
-if [! -f "$ENV_PRIVATE" ]; then
-cat > "$ENV_PRIVATE" <<EOF
-# =========================================================
-# CONFIGURATION SOUNDTOUCH CUSTOM
-# =========================================================
+# Créés ici pour que Docker ne les crée pas avec le propriétaire root
+mkdir -p "$SC_DIR/Music/mp3" "$SC_DIR/Podcasts" "$SC_DIR/dlna_cache" "$SC_DIR/data" "$BASE_HOME/soundcork"
 
-# Interface réseau pour diffuser la musique (DLNA)
-# - eth0  : Câble réseau
-# - wlan0 : Wi-Fi
-# - lo    : Ne pas diffuser sur le réseau (Interne uniquement)
-DLNA_INTERFACE=eth0
+# ---------- 2. Adresse IP et interface ----------
+ROUTE=$(ip route get 1.1.1.1 2>/dev/null)
+ValeurIP=$(echo "$ROUTE" | awk 'NR==1{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+INTERFACE=$(echo "$ROUTE" | awk 'NR==1{for(i=1;i<NF;i++) if($i=="dev") print $(i+1)}')
+[ -n "$ValeurIP" ] || erreur "Impossible de déterminer l'IPV4 locale."
+echo "[OK] IPV4 de la machine : $ValeurIP (interface $INTERFACE)"
 
-# Chemin vers la musique (NAS, Disque USB, etc.)
-MEDIA_PATH=/home/pi/sc_tools/Music/mp3
-
-# Lien « dossier » (Explorateur Windows) des pages En direct et Historique
-# Dossier de la musique tel que le Pi le voit : identique à MEDIA_PATH
-HOST_MEDIA_DIR=/home/pi/sc_tools/Music/mp3
-# Même dossier tel que Windows le voit (partage réseau), écrit avec des /  ex. //serveur/partage/mp3
-# Doit correspondre au chemin « allowed » de docs/install-folder-handler.ps1. Vide = lien désactivé
-NAS_MUSIC_ROOT=//192.168.1.150/Music/mp3
-
-# Jeton Radio France
-# create token : https://developers.radiofrance.fr/
-RF_TOKEN=blabla-blabla-blabla-blabla
-
-# Marge 
-SC_MARGE_ADDR=192.168.1.116
-SC_MARGE_PORT=8000
-SC_MARGE_ACCOUNT=1234567
-SC_SOUNDCORK_DB=/home/pi/soundcork/data
-
-#Enceinte Bluetooth
-BT_MAC_ADDRESS="70:99:1C:AF:FB:AA"
-EOF
-
-fi
-
-if [ -f "$ENV_PRIVATE" ]; then
-    mv "$ENV_PRIVATE" "$ENV_FILE"
-    echo "[OK] Fichier renommé en $ENV_FILE"
+# ---------- 3. Fichier .env ----------
+if [ -f "$ENV_FILE" ]; then
+    echo "[Info] $ENV_FILE existe déjà, il est conservé."
 else
-
-	echo "[Info] Le fichier $ENV_PRIVATE n'existe pas. Continuité avec $ENV_FILE s'il existe."
+    [ -f "$ENV_PRIVATE" ] || erreur "Modèle absent : $ENV_PRIVATE"
+    cp "$ENV_PRIVATE" "$ENV_FILE" || erreur "Impossible de créer $ENV_FILE"
+    set_env DLNA_INTERFACE "$INTERFACE"
+    echo "[OK] $ENV_FILE créé à partir de .env.private"
 fi
 
-# 4. Force brute réseau pour l'enceinte (port 8090)
-echo "[En cours] Balayage réseau force brute (port 8090)..."
+# ---------- 4. Recherche d'une enceinte (port 8090) ----------
+echo "[En cours] Balayage du réseau (port 8090)..."
 SUBNET=$(echo "$ValeurIP" | cut -d. -f1-3)
 TMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-# Lancement des 254 requêtes en parallèle (timeout ultra court de 1s)
 for i in {1..254}; do
     (
-        TEST_IP="${SUBNET}.${i}"
-        # Execution silencieuse, on filtre directement la réponse XML
-        RESP=$(curl -s --connect-timeout 1 -m 1 "http://${TEST_IP}:8090/info" 2>/dev/null)
-
-        if echo "$RESP" | grep -q "<margeAccountUUID>"; then
-            echo "$TEST_IP" > "${TMP_DIR}/found_ip"
-            echo "$RESP" > "${TMP_DIR}/found_xml"
-        fi
+        RESP=$(curl -s --connect-timeout 1 -m 3 "http://${SUBNET}.${i}:8090/info" 2>/dev/null)
+        UUID=$(echo "$RESP" | sed -n 's/.*<margeAccountUUID>\([^<]*\)<\/margeAccountUUID>.*/\1/p')
+        [ -n "$UUID" ] && echo "${SUBNET}.${i} $UUID" > "$TMP_DIR/$i"
     ) &
 done
-
-# On attend que tous les jobs parallèles soient terminés
 wait
 
-# 5. Traitement de la réponse et extraction de l'UUID
-val_margeAccountUUID=""
+TROUVE=$(cat "$TMP_DIR"/* 2>/dev/null | head -n 1)
+[ -n "$TROUVE" ] || erreur "Aucune enceinte avec un margeAccountUUID sur ${SUBNET}.1-254. Vérifier qu'elles sont allumées et sur le même réseau, puis relancer $0."
+read -r FOUND_IP val_margeAccountUUID <<< "$TROUVE"
+echo "[OK] Enceinte trouvée sur $FOUND_IP, margeAccountUUID : $val_margeAccountUUID"
 
-if [ -f "${TMP_DIR}/found_xml" ]; then
-    FOUND_IP=$(cat "${TMP_DIR}/found_ip")
-    XML_DATA=$(cat "${TMP_DIR}/found_xml")
+set_env SC_MARGE_ADDR "$ValeurIP"
 
-    # Extraction propre via regex/sed
-    val_margeAccountUUID=$(echo "$XML_DATA" | sed -n 's/.*<margeAccountUUID>\(.*\)<\/margeAccountUUID>.*/\1/p')
-
-    echo "[OK] Enceinte SoundTouch trouvée sur : $FOUND_IP"
-    echo "[OK] margeAccountUUID extrait : $val_margeAccountUUID"
-else
-    echo "[Erreur] Aucune enceinte ne répond sur $SUBNET.1 à $SUBNET.254."
-    echo "         Vérifier que les enceintes soient toutes branchées sur le secteur, raccordées au réseau Wifi ou filaire."
-    echo "         Puis relancer $0."
-fi
-
-# Nettoyage
-rm -rf "$TMP_DIR"
-
-# 6. Remplacements dans sc_tools/.env
-if [ -f "$ENV_FILE" ]; then
-    echo "[En cours] Modification de $ENV_FILE..."
-
-    # Remplacement de l'IP selon tes spécifications (ValeurIP = IP de la machine)
-    sed -i "s|SC_MARGE_ADDR=192.168.1.116|SC_MARGE_ADDR=${ValeurIP}|g" "$ENV_FILE"
-
-    if [ -n "$val_margeAccountUUID" ]; then
-        sed -i "s|SC_MARGE_ACCOUNT=1234567|SC_MARGE_ACCOUNT=${val_margeAccountUUID}|g" "$ENV_FILE"
-        echo "[OK] Fichier $ENV_FILE mis à jour avec succès."
-    else
-        echo "[Info] SC_MARGE_ACCOUNT ignoré (enceinte non détectée)."
-    fi
-else
-    echo "[Erreur] Fichier $ENV_FILE introuvable pour la configuration finale."
-fi
-
+# ---------- 5. Base de données Soundcork ----------
 echo "=== Création de la base de données Soundcork ==="
-rm -rf /home/pi/soundcork/data
-rm -rf /home/pi/soundcork/dataX
-$HOME/sc_tools/tools/create_data.sh
-$HOME/sc_tools/tools/control_data.sh
-# Capture immédiate du code de retour du script enfant
+bash "$SC_DIR/tools/create_data.sh"
+bash "$SC_DIR/tools/control_data.sh"
 STATUS=$?
 
-# Traitement de l'état de sortie
-if [ $STATUS -eq 0 ]; then
-    echo "[SUCCÈS] Le fichier INI est généré et les enceintes sont synchronisées sur le même UUID."
-	mv /home/pi/soundcork/dataX /home/pi/soundcork/data
-	echo "=== Fin création de la base de données Soundcork ==="
-	echo "=== Création des containers docker ==="
-	docker compose -f $HOME/soundcork/docker-compose.yml up -d --build
-	docker compose -f $HOME/sc_tools/docker-compose.yml up -d --build
-	echo "=== Fin de la création des containers docker ==="
-	echo "=+=+=+ Fin de la configuration de base +=+=+="
-    echo "Vous pouvez maintenant utiliser sc_tools depuis un navigateur connecté au réseau local (wifi ou filaire)"
-    echo "  à l'adresse  http://$ValeurIP"
-elif [ $STATUS -eq 1 ]; then
-	echo "=== Création de la base de données Soundcork interropue ==="
-    echo "[ERREUR CRITIQUE] Impossible d'accéder au répertoire dataX. Arrêt de init.sh."
+case $STATUS in
+    0) ;;
+    2)  echo "[AVERTISSEMENT] Plusieurs margeAccountUUID détectés."
+        echo "Uniformiser avec $SC_DIR/tools/change_accountId.sh <SuffixeIP> <AccountId>, puis relancer $0."
+        exit 2 ;;
+    3)  erreur "Aucune enceinte enregistrée par create_data.sh. Vérifier le réseau puis relancer $0." ;;
+    *)  erreur "control_data.sh s'est terminé avec le code $STATUS" ;;
+esac
+
+# Sans Sources.xml (enceinte non rootée), la base est inutilisable
+if [ -z "$(find "${DATA_DIR}X" -name Sources.xml -size +0 -print -quit)" ]; then
+    echo "[Erreur] Aucun Sources.xml récupéré : il faut d'abord donner l'accès SSH à une enceinte"
+    echo "         ($SC_DIR/tools/rootST.sh <SuffixeIP> ou create_remote_services.sh), puis relancer $0."
     exit 1
-elif [ $STATUS -eq 2 ]; then
-	echo "=== Création de la base de données Soundcork interropue ==="
-    echo "[AVERTISSEMENT] Conflit détecté : Plusieurs margeAccountUUID sont présents."
-    echo "Action requise : Uniformiser les UUID avec ~/sc_tools/tools/change_accountId.sh avant de poursuivre."
-    exit 2
-else
-	echo "=== Création de la base de données Soundcork interropue ==="
-    echo "[ERREUR INCONNUE] Le script s'est terminé avec le code inattendu : $STATUS"
-    exit $STATUS
 fi
 
+# L'ancienne base n'est écartée qu'une fois la nouvelle validée
+if [ -e "$DATA_DIR" ]; then
+    SAUVEGARDE="${DATA_DIR}.bak-$(date +%Y%m%d-%H%M%S)"
+    mv "$DATA_DIR" "$SAUVEGARDE" || erreur "Impossible de sauvegarder $DATA_DIR (droits ?)"
+    echo "[Info] Ancienne base sauvegardée dans $SAUVEGARDE"
+fi
+mv "${DATA_DIR}X" "$DATA_DIR" || erreur "Impossible de créer $DATA_DIR"
+set_env SC_MARGE_ACCOUNT "$val_margeAccountUUID"
+echo "[OK] Base de données créée : $DATA_DIR"
+
+# ---------- 6. Conteneurs ----------
+echo "=== Création des containers docker ==="
+docker compose -f "$SC_DIR/docker-compose.yml" up -d --build || erreur "Échec du lancement des containers."
+
+echo "=+=+=+ Fin de la configuration de base +=+=+="
+echo "sc_tools est accessible depuis le réseau local à l'adresse  http://$ValeurIP"
+if grep -q "^RF_TOKEN=blabla" "$ENV_FILE"; then
+    echo "[À faire] Renseigner RF_TOKEN dans $ENV_FILE (podcasts Radio France)."
+fi
 exit 0

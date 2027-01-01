@@ -79,15 +79,15 @@ process_device() {
 			
             # ---------- Modification via SSH ----------
             if nc -z -w 2 "${ip_xml}" "22" > /dev/null 2>&1; then
-                local SOURCES_XML="$BASE_DIR/$compte/Sources.xml"
+                local SOURCES_XML="$BASE_DIR/$compte/Sources_${suffixe}.tmp"
                 
                 # Connexion SSH avec les options adaptées
-                if ssh $SSH_OPTS root@"${ip_xml}" cat /mnt/nv/BoseApp-Persistence/1/Sources.xml > "$SOURCES_XML" 2>/dev/null; then
+                if ssh $SSH_OPTS root@"${ip_xml}" cat /mnt/nv/BoseApp-Persistence/1/Sources.xml > "$SOURCES_XML" 2>/dev/null && [[ -s "$SOURCES_XML" ]]; then
 			
                     local BLOCK='<sourceItem source="RADIO_BROWSER" status="READY" isLocal="false" multiroomallowed="true"/>'
 
                     # Vérifie si RADIO_BROWSER existe déjà
-                    if ! grep -q 'type="RADIO_BROWSER"' "$SOURCES_XML"; then
+                    if ! grep -q 'source="RADIO_BROWSER"' "$SOURCES_XML"; then
                         # Insère le bloc avant </sources>
                         sed -i "/<\/sources>/i\\
                     $BLOCK
@@ -97,7 +97,9 @@ process_device() {
                     else
                         echo "Bloc RADIO_BROWSER déjà présent pour $nom."
                     fi
+                    mv "$SOURCES_XML" "$BASE_DIR/$compte/Sources.xml"
                 else
+                    rm -f "$SOURCES_XML"
                     echo "🔴 ÉCHEC SSH : Impossible de récupérer Sources.xml sur $ip_xml"
                 fi
             fi
@@ -124,10 +126,10 @@ done
 echo "🏁 Scan et création de l'arborescence terminés sur $BASE_DIR."
 
 # Si aucun fichier Sources.xml n'a été créé pendant le scan
-if ! find "$BASE_DIR" -type f -name "Sources.xml" -print -quit >/dev/null 2>&1; then
+if [[ -z $(find "$BASE_DIR" -type f -name "Sources.xml" -print -quit) ]]; then
     echo ""
     echo "⚠️ Aucun fichier Sources.xml trouvé."
     echo "  ️  Il faut rooter, même de façon provisoire, une enceinte en utilisant"
-    echo "  ️    - Le script ~/sc-tools/tools/rootST.sh <SuffixeIP> de l'enceinte la plus utilisée."
-    echo "  ️    - La clé USB fat32 avec un fichier vierge remote_services pour celà utiliser ~/sc-tools/tools/create_remote_services.sh."
+    echo "  ️    - Le script ~/sc_tools/tools/rootST.sh <SuffixeIP> de l'enceinte la plus utilisée."
+    echo "  ️    - La clé USB fat32 avec un fichier vierge remote_services pour celà utiliser ~/sc_tools/tools/create_remote_services.sh."
 fi

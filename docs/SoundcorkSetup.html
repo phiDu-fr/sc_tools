@@ -117,8 +117,8 @@
     <p><u>Puis :</u></p>
     <ul>
         <li>Installer sur PC Putty ou Kitty (mieux) <a href="https://github.com/cyd01/KiTTY/releases">Lien KiTTY</a></li>
-        <li>Se connecter sur le Raspberry : <br>
-        <img src="screenshot-KiTTY.jpg" alt="">
+        <li>Se connecter sur le Raspberry :  (Adresse IP, SSH port 22) puis OPEN<br>
+        <!-- <img src="screenshot-KiTTY.jpg" alt=""> -->
 		</li>
         <li>Utilisateur : pi ; mot de passe : pi</li>
         <li>Si la connexion ne fonctionne pas :
@@ -158,7 +158,7 @@ openssl-provider-legacy \
 p7zip-full passwd pciutils perl-base php-curl pi-bluetooth pipewire pipewire-audio pipewire-pulse pkg-config procps psmisc python-is-python3  \
 python3 \
 python3-full python3-gpiozero python3-libgpiod python3-pip python3-rpi-lgpio python3-smbus2 python3-spidev python3-venv \
-rsync samba samba-common sed \
+rlwrap rsync samba samba-common sed \
 sensible-utils smbclient sqv ssh ssh-import-id strace sudo systemd systemd-sysv systemd-timesyncd sysvinit-utils tar tcpdump testdisk \
 tmux tree tzdata udev udisks2 unzip usb-modeswitch usbutils userconf-pi util-linux v4l-utils vim-common vim-tiny wget whiptail wireless-tools wl-clipboard \
 wpasupplicant xmlstarlet zip zlib1g zlib1g-dev -y
@@ -190,15 +190,23 @@ tee $HOME/.bash_aliases &gt; /dev/null &lt;&lt; 'EOF'
 alias ll='ls -lah'
 alias ...='cd ../..'
 alias ..='cd ..'
+alias sct='cd /home/pi/sc_tools'
+alias scm='cd /home/pi/sc_music'
+alias scv='cd /home/pi/sc_virtual'
+alias sdk='cd /home/pi/soundcork'
 
 alias py='source /home/pi/.venv/bin/activate && python3'
 alias sauve='/home/pi/sc_tools/tools/sauve.sh'
 alias up='sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y'
 
 alias dc='docker compose'
+alias docker-compose='docker compose'
 alias dps='docker ps -a'
 alias dstat='docker stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"'
-alias docker-compose='docker compose'
+
+function tap() {
+  rlwrap --history-filename ~/.tap_history nc 192.168.1.$1 17000
+}
 
 function d_up() {
     docker compose down "$1"
@@ -236,16 +244,11 @@ function sub_rebuild_cache() {
     sudo rm -rf /home/pi/sc_music/data/
     docker compose -f /home/pi/sc_music/docker-compose.yml start subsonic_backend
 }
+
 EOF
 
 source $HOME/.bashrc
 </pre>
-<!-- 
-if ! grep -q "alias ll='ls -la'" ~/.bashrc; then
-    echo "alias ll='ls -la'" >> ~/.bashrc
-fi
-source ./.bashrc
- -->    
 
     <ul>
         <li>Samba :</li>
@@ -356,7 +359,6 @@ sh init_config.sh
 sudo raspi-config nonint do_hostname soundcork
 </pre>
 
-    <hr>
     <ul>
         <li>Arrêter wifi et BlueTooth :</li>
     </ul>
@@ -368,11 +370,31 @@ echo "Effectif au prochain démarrage"
 </pre>
     
     <ul>
-        <li>Modifier les configurations avec les adresses ip locales :</li>
+        <li>Modifier les configurations des enceintes :</li>
     </ul>
 <pre class="code-block">
-~/sc_tools/tools/change_cfg.sh
-~/sc_tools/tools/change_ip.sh
+~/sc_tools/tools/change_marge        # Remplace les serveurs de Bose par ce serveur
+~/sc_tools/tools/change_accountId.sh # Remplace le margeAccountUUID d'une enceinte
+~/sc_tools/tools/rootST.sh           # Roote une enceinte (-p permanent) (-k sans récupérer le Source.xml)
+# ou http://<AdresseIP du Raspberry>/diag.html
+</pre>
+
+<hr>
+<h4>Sans oublier :</h4>
+<ul>
+	<li>Montage d'une source musicale sur le Raspberry</li>
+	<ul>
+		<li>Dans <code>/etc/fstab</code> pat NFS, SAMBA, ...</li>
+		<li>Copier la commande <code>/home/pi/tools/sc_createM3u.sh</code> sur <code>/home/pi/sc_tools/Music/</code></li>
+		<li>Création de la playlist journalière dans crontab (sudo) <code>00 4 * * * /home/pi/sc_tools/Music/sc_createM3u.sh >>  /home/pi/.logs/createM3u.log 2>&1</code></li>
+	</ul>
+	<li>Vérification avec toutes les enceintes allumées <code>http://&lt;AdresseIP du Raspberry&gt;/diag.html</code></li>
+	<li>Ajouter une relance journalière crontab <code>30 2 * * * docker compose -f /home/pi/sc_tools/docker-compose.yml restart</code></li>
+    <li>Création de la playlist du jour</li>
+ </ul>
+<pre class="code-block">
+sudo /home/pi/sc_tools/Music/sc_createM3u.sh
+# Durée du traitement en fonction du contenu de la bibliothèque musicale ~ 1000 titres/minute
 </pre>
 
     <!-- SCRIPT DE GÉNÉRATION AUTOMATIQUE DES BOUTONS DE COPIE -->

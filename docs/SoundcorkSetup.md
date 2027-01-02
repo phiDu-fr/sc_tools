@@ -25,12 +25,13 @@
   - Nom d'hôte : vide
   - Utilisateur : pi ; mot de passe : pi
 
-Puis :
+<u>Puis :</u>
 
 - Installer sur PC Putty ou Kitty (mieux) [Lien KiTTY](https://github.com/cyd01/KiTTY/releases)
-- Se connecter sur le Raspberry : ![](screenshot-KiTTY.jpg)
+- Se connecter sur le Raspberry : (Adresse IP, SSH port 22) puis OPEN
 - Utilisateur : pi ; mot de passe : pi
 - Si la connexion ne fonctionne pas :
+  - Tenter l'adresse raspberrypi
   - Trouver l'adresse IP fournie par la Box ou le routeur du Raspberry en se connectant sur la Box ou routeur
 
 Mettre à jour l'OS :
@@ -58,7 +59,7 @@ openssl-provider-legacy \
 p7zip-full passwd pciutils perl-base php-curl pi-bluetooth pipewire pipewire-audio pipewire-pulse pkg-config procps psmisc python-is-python3  \
 python3 \
 python3-full python3-gpiozero python3-libgpiod python3-pip python3-rpi-lgpio python3-smbus2 python3-spidev python3-venv \
-rsync samba samba-common sed \
+rlwrap rsync samba samba-common sed \
 sensible-utils smbclient sqv ssh ssh-import-id strace sudo systemd systemd-sysv systemd-timesyncd sysvinit-utils tar tcpdump testdisk \
 tmux tree tzdata udev udisks2 unzip usb-modeswitch usbutils userconf-pi util-linux v4l-utils vim-common vim-tiny wget whiptail wireless-tools wl-clipboard \
 wpasupplicant xmlstarlet zip zlib1g zlib1g-dev -y
@@ -87,15 +88,23 @@ tee $HOME/.bash_aliases > /dev/null << 'EOF'
 alias ll='ls -lah'
 alias ...='cd ../..'
 alias ..='cd ..'
+alias sct='cd /home/pi/sc_tools'
+alias scm='cd /home/pi/sc_music'
+alias scv='cd /home/pi/sc_virtual'
+alias sdk='cd /home/pi/soundcork'
 
 alias py='source /home/pi/.venv/bin/activate && python3'
 alias sauve='/home/pi/sc_tools/tools/sauve.sh'
 alias up='sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y'
 
 alias dc='docker compose'
-alias dps='docker ps -a'
-alias dstat='docker stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"'
 alias docker-compose='docker compose'
+alias dps='docker ps -a'
+alias dstat='docker stats --format "table {{.Name}}	{{.CPUPerc}}	{{.MemUsage}}"'
+
+function tap() {
+  rlwrap --history-filename ~/.tap_history nc 192.168.1.$1 17000
+}
 
 function d_up() {
     docker compose down "$1"
@@ -133,6 +142,7 @@ function sub_rebuild_cache() {
     sudo rm -rf /home/pi/sc_music/data/
     docker compose -f /home/pi/sc_music/docker-compose.yml start subsonic_backend
 }
+
 EOF
 
 source $HOME/.bashrc
@@ -182,7 +192,7 @@ EOF
 sudo systemctl restart smbd
 ```
 
- Maintenant vous pouvez accéder au Raspberry à partir du partage windows \\raspberrypi\pi
+<u>Maintenant vous pouvez accéder au Raspberry à partir du partage windows \\raspberrypi\pi</u>
 
 ### Installations des applications
 
@@ -208,11 +218,17 @@ EOF
 ```
 python3 -m venv ~/.venv
 source ~/.venv/bin/activate
-pip install requests zeroconf musicbrainzngs mutagen websocket-client
+pip install requests zeroconf musicbrainzngs mutagen websocket-client 
 source ~/.bashrc
 ```
 
 - Configurations par défaut, à ce niveau :
+  - **Toutes les enceintes doivent être branchées et raccordées au réseau local** (wifi ou filaire)
+  - **Démonter les disques externes des sous-dossiers**
+  - Ce script :
+    - Configure les applis Soundcork et sc_tools
+    - Si tout se passe bien, crée et démarre les containers docker
+  - Bien suivre le compte rendu sur la console
 
 ```
 curl -L -o init_config.sh https://raw.githubusercontent.com/PhiDu-fr/sc_tools/HEAD/tools/init_config.sh
@@ -231,8 +247,6 @@ sh init_config.sh
 sudo raspi-config nonint do_hostname soundcork
 ```
 
----
-
 - Arrêter wifi et BlueTooth :
 
 ```
@@ -241,9 +255,28 @@ echo "dtoverlay=disable-wifi" | sudo tee -a /boot/firmware/config.txt
 echo "Effectif au prochain démarrage"
 ```
 
-- Modifier les configurations avec les adresses ip locales :
+- Modifier les configurations des enceintes :
 
 ```
-~/sc_tools/tools/change_cfg.sh
-~/sc_tools/tools/change_ip.sh
+~/sc_tools/tools/change_marge        # Remplace les serveurs de Bose par ce serveur
+~/sc_tools/tools/change_accountId.sh # Remplace le margeAccountUUID d'une enceinte
+~/sc_tools/tools/rootST.sh           # Roote une enceinte (-p permanent) (-k sans récupérer le Source.xml)
+# ou http://<AdresseIP du Raspberry>/diag.html
+```
+
+---
+
+#### Sans oublier :
+
+- Montage d'une source musicale sur le Raspberry
+  - Dans `/etc/fstab` pat NFS, SAMBA, ...
+  - Copier la commande `/home/pi/tools/sc_createM3u.sh` sur `/home/pi/sc_tools/Music/`
+  - Création de la playlist journalière dans crontab (sudo) `00 4 * * * /home/pi/sc_tools/Music/sc_createM3u.sh >> /home/pi/.logs/createM3u.log 2>&1`
+- Vérification avec toutes les enceintes allumées `http://<AdresseIP du Raspberry>/diag.html`
+- Ajouter une relance journalière crontab `30 2 * * * docker compose -f /home/pi/sc_tools/docker-compose.yml restart`
+- Création de la playlist du jour
+
+```
+sudo /home/pi/sc_tools/Music/sc_createM3u.sh
+# Durée du traitement en fonction du contenu de la bibliothèque musicale ~ 1000 titres/minute
 ```
